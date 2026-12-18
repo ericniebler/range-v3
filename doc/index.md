@@ -339,7 +339,7 @@ provides, and a blurb about how each is intended to be used.
 <DT>\link ranges::views::stride_fn `views::stride`\endlink</DT>
   <DD>Given a source range and an integral stride value, return a range consisting of every *N*<SUP>th</SUP> element, starting with the first.</DD>
 <DT>\link ranges::views::tail_fn `views::tail`\endlink</DT>
-  <DD>Given a source range, return a new range without the first element. The range must have at least one element.</DD>
+  <DD>Given a source range, return a new range without the first element. If the source is empty, the result is also empty.</DD>
 <DT>\link ranges::views::take_fn `views::take`\endlink</DT>
   <DD>Given a source range and an integral count, return a range consisting of the first *count* elements from the source range, or the complete range if it has fewer elements. (The result of `views::take` is not a `sized_range`.)</DD>
 <DT>\link ranges::views::take_exactly_fn `views::take_exactly`\endlink</DT>
