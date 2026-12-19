@@ -9,8 +9,9 @@ rv3_add_test(test.utility.swap utility.swap swap.cpp)
 rv3_add_test(test.utility.variant utility.variant variant.cpp)
 rv3_add_test(test.utility.meta utility.meta meta.cpp)
 
+# On Windows, CMake can find clang++ even when it cannot configure Objective-C++.
 # CMake first supported Objective-C++ as a language in 3.16.
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.16)
+if(NOT WIN32 AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.16)
   include(CheckLanguage)
   check_language(OBJCXX)
   if(CMAKE_OBJCXX_COMPILER)
