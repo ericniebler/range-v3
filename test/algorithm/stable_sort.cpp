@@ -20,6 +20,7 @@
 
 #include <memory>
 #include <random>
+#include <string>
 #include <vector>
 #include <algorithm>
 #include <range/v3/core.hpp>
@@ -163,6 +164,20 @@ namespace
         test_larger_sorts(N, N);
     }
 
+    void test_buffered_tail()
+    {
+        // The first 0 is already in place. After merging the second 0 and
+        // the buffered 1s, the remaining 1s must not be moved onto themselves.
+        using entry = std::pair<int, std::string>;
+        std::vector<entry> values;
+        for(int i = 0; i < 257; ++i)
+            values.emplace_back(i == 0 || i == 129 ? 0 : 1, std::to_string(i));
+        auto expected = values;
+        std::rotate(expected.begin() + 1, expected.begin() + 129, expected.begin() + 130);
+        ranges::stable_sort(values, ranges::less{}, &entry::first);
+        CHECK(values == expected);
+    }
+
     struct S
     {
         int i, j;
@@ -190,6 +205,7 @@ int main()
     test_larger_sorts(17);
     test_larger_sorts(256);
     test_larger_sorts(257);
+    test_buffered_tail();
     test_larger_sorts(499);
     test_larger_sorts(500);
     test_larger_sorts(997);
