@@ -294,6 +294,8 @@ provides, and a blurb about how each is intended to be used.
   <DD>Given a source range and a binary predicate, return a range of ranges where each range contains contiguous elements from the source range such that the following condition holds: for each element in the range apart from the first, when that element and the previous element are passed to the binary predicate, the result is true. In essence, `views::chunk_by` groups contiguous elements together with a binary predicate.</DD>
 <DT>\link ranges::views::indirect_fn `views::indirect`\endlink</DT>
   <DD>Given a source range of readable values (e.g. pointers or iterators), return a new view that is the result of dereferencing each.</DD>
+<DT>\link ranges::views::indices_fn `views::indices`\endlink</DT>
+  <DD>Generate consecutive indices. `views::indices(to)` starts at zero and `views::indices(from, to)` starts at `from`. Both exclude `to`. Use `views::indices` on its own for an unbounded sequence starting at zero.</DD>
 <DT>\link ranges::views::intersperse_fn `views::intersperse`\endlink</DT>
   <DD>Given a source range and a value, return a new range where the value is inserted between contiguous elements from the source.</DD>
 <DT>\link ranges::views::ints_fn `views::ints`\endlink</DT>
@@ -311,9 +313,9 @@ provides, and a blurb about how each is intended to be used.
 <DT>\link ranges::views::partial_sum_fn `views::partial_sum`\endlink</DT>
   <DD>Given a range and a binary function, return a new range where the *N*<SUP>th</SUP> element is the result of applying the function to the *N*<SUP>th</SUP> element from the source range and the (N-1)th element from the result range.</DD>
 <DT>\link ranges::views::remove_fn `views::remove`\endlink</DT>
-  <DD>Given a source range and a value, filter out those elements that do not equal value.</DD>
+  <DD>Given a source range and a value, filter out all elements equal to that value.</DD>
 <DT>\link ranges::views::remove_if_fn `views::remove_if`\endlink</DT>
-  <DD>Given a source range and a unary predicate, filter out those elements that do not satisfy the predicate. (For users of Boost.Range, this is like the `filter` adaptor with the predicate negated.)</DD>
+  <DD>Given a source range and a unary predicate, filter out all elements that satisfy the predicate. (For users of Boost.Range, this is like the `filter` adaptor with the predicate negated.)</DD>
 <DT>\link ranges::views::repeat_fn `views::repeat`\endlink</DT>
   <DD>Given a value, create a range that is that value repeated infinitely.</DD>
 <DT>\link ranges::views::repeat_n_fn `views::repeat_n`\endlink</DT>
@@ -325,7 +327,7 @@ provides, and a blurb about how each is intended to be used.
 <DT>\link ranges::views::reverse_fn `views::reverse`\endlink</DT>
   <DD>Create a new range that traverses the source range in reverse order.</DD>
 <DT>\link ranges::views::sample_fn `views::sample`\endlink</DT>
-  <DD>Returns a random sample of a range of length `size(range)`.</DD>
+  <DD>Given a range and a count, select that many elements at random without replacement, preserving their original order. If the count exceeds the length of the range, return all elements.</DD>
 <DT>\link ranges::views::single_fn `views::single`\endlink</DT>
   <DD>Given a value, create a range with exactly one element.</DD>
 <DT>\link ranges::views::slice_fn `views::slice`\endlink</DT>
