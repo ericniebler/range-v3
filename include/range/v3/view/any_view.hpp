@@ -656,8 +656,31 @@ namespace ranges
     };
 
 #if RANGES_CXX_DEDUCTION_GUIDES >= RANGES_CXX_DEDUCTION_GUIDES_17
+    namespace detail
+    {
+        template<typename Rng>
+        constexpr bool any_view_deduction_compatible()
+        {
+            // views::all copies a view, dropping its cv-qualifiers. The stored view
+            // must support the deduced category and reference without a temporary.
+            using Stored = uncvref_t<Rng>;
+            using Ref = range_reference_t<Rng>;
+            using StoredRef = range_reference_t<Stored>;
+            return (get_categories<Stored>() & get_categories<Rng>()) ==
+                       get_categories<Rng>() &&
+                   convertible_to<StoredRef, Ref> &&
+                   (!std::is_reference<Ref>::value ||
+                    (std::is_reference<StoredRef>::value &&
+                     std::is_convertible<
+                         std::add_pointer_t<std::remove_reference_t<StoredRef>>,
+                         std::add_pointer_t<std::remove_reference_t<Ref>>>::value));
+        }
+    } // namespace detail
+
     template(typename Rng)(
-        requires view_<Rng>)
+        requires view_<uncvref_t<Rng>> AND input_range<Rng> AND
+            input_range<uncvref_t<Rng>> AND convertible_to<Rng, uncvref_t<Rng>> AND
+            (detail::any_view_deduction_compatible<Rng>()))
         any_view(Rng &&)
             ->any_view<range_reference_t<Rng>, get_categories<Rng>()>;
 #endif

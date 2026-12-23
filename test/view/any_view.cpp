@@ -15,9 +15,11 @@
 #include <range/v3/core.hpp>
 #include <range/v3/utility/copy.hpp>
 #include <range/v3/view/any_view.hpp>
+#include <range/v3/view/empty.hpp>
 #include <range/v3/view/iota.hpp>
 #include <range/v3/view/map.hpp>
 #include <range/v3/view/reverse.hpp>
+#include <range/v3/view/single.hpp>
 #include <range/v3/view/tail.hpp>
 #include <range/v3/view/take.hpp>
 #include <range/v3/view/take_exactly.hpp>
@@ -35,6 +37,48 @@ namespace
         S, T, meta::void_<decltype(ranges::polymorphic_downcast<T>(std::declval<S>()))>>
       : std::true_type
     {};
+
+#if RANGES_CXX_DEDUCTION_GUIDES >= RANGES_CXX_DEDUCTION_GUIDES_17
+    template<typename Rng, typename = void>
+    struct can_deduce_any_view : std::false_type
+    {};
+    template<typename Rng>
+    struct can_deduce_any_view<
+        Rng, meta::void_<decltype(ranges::any_view(std::declval<Rng>()))>>
+      : std::true_type
+    {};
+
+    // The const and mutable overloads refer to different value types.
+    struct cv_split_view : ranges::view_base
+    {
+        int i = 0;
+        char c = 'a';
+        int * begin()
+        {
+            return &i;
+        }
+        int * end()
+        {
+            return &i + 1;
+        }
+        char const * begin() const
+        {
+            return &c;
+        }
+        char const * end() const
+        {
+            return &c + 1;
+        }
+        int volatile * begin() volatile
+        {
+            return &i;
+        }
+        int volatile * end() volatile
+        {
+            return &i + 1;
+        }
+    };
+#endif
 
     void test_polymorphic_downcast()
     {
@@ -129,6 +173,36 @@ int main()
         static_assert(
             (get_categories<decltype(ints)>() & category::sized) == category::sized, "");
     }
+#if RANGES_CXX_DEDUCTION_GUIDES >= RANGES_CXX_DEDUCTION_GUIDES_17
+    {
+        any_view empty_view_instance = views::empty<int>;
+        any_view wrapped_empty = views::all(views::empty<int>);
+        CPP_assert(same_as<decltype(empty_view_instance), decltype(wrapped_empty)>);
+        CHECK(empty_view_instance.begin() == empty_view_instance.end());
+        CHECK(empty_view_instance.size() == 0u);
+
+        auto source = views::ints | views::take_exactly(5);
+        any_view ints = source;
+        CPP_assert(random_access_range<decltype(ints)> && sized_range<decltype(ints)>);
+        ::check_equal(ints, {0, 1, 2, 3, 4});
+
+        auto const singleton = views::single(7);
+        any_view one = singleton;
+        CPP_assert(same_as<range_reference_t<decltype(one)>, int const &>);
+        CHECK(*one.begin() == 7);
+
+        cv_split_view split;
+        any_view mutable_split = split;
+        ::check_equal(mutable_split, {0});
+        ::check_equal(static_cast<cv_split_view const &>(split), {'a'});
+        ::check_equal(static_cast<cv_split_view volatile &>(split), {0});
+
+        CPP_assert(input_range<cv_split_view const &>);
+        CPP_assert(!can_deduce_any_view<cv_split_view const &>::value);
+        CPP_assert(input_range<cv_split_view volatile &>);
+        CPP_assert(!can_deduce_any_view<cv_split_view volatile &>::value);
+    }
+#endif
     {
         any_view<int, category::input | category::sized> ints =
             views::ints | views::take_exactly(10);
