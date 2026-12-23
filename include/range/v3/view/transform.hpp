@@ -417,17 +417,17 @@ namespace ranges
         {
             return static_cast<std::size_t>(my_cardinality);
         }
-        template(bool True = true)(
+        template(bool Cond = true)(
             requires (my_cardinality < 0) AND sized_range<Rng1 const> AND
             sized_range<Rng2 const> AND
-            common_with<range_size_t<R1<True>>, range_size_t<R2<True>>>)
+            common_with<range_size_t<R1<Cond>>, range_size_t<R2<Cond>>>)
             constexpr auto size() const
         {
             return size_(*this);
         }
-        template(bool True = true)(
+        template(bool Cond = true)(
             requires (my_cardinality < 0) AND sized_range<Rng1> AND sized_range<Rng2> AND
-            common_with<range_size_t<R1<True>>, range_size_t<R2<True>>>)
+            common_with<range_size_t<R1<Cond>>, range_size_t<R2<Cond>>>)
             constexpr auto size()
         {
             return size_(*this);
