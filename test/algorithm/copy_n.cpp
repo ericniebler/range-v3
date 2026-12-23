@@ -20,8 +20,8 @@ constexpr bool test_constexpr()
     test::array<int, 4> a{{1, 2, 3, 4}};
     test::array<int, 4> b{{0, 0, 0, 0}};
     const auto res = copy_n(begin(a), 2, ranges::begin(b));
-    STATIC_CHECK_RETURN(res.first == begin(a) + 2);
-    STATIC_CHECK_RETURN(res.second == begin(b) + 2);
+    STATIC_CHECK_RETURN(res.in == begin(a) + 2);
+    STATIC_CHECK_RETURN(res.out == begin(b) + 2);
     STATIC_CHECK_RETURN(a[0] == 1);
     STATIC_CHECK_RETURN(a[1] == 2);
     STATIC_CHECK_RETURN(a[2] == 3);
