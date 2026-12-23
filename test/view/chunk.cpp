@@ -218,7 +218,7 @@ int main()
         CPP_assert(!forward_range<decltype(input)>);
         try
         {
-            (void)chunks.begin();
+            (void)(chunks.begin() == chunks.end());
             CHECK(false);
         }
         catch(int i)
