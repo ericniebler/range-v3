@@ -175,11 +175,11 @@ int main()
     }
 #if RANGES_CXX_DEDUCTION_GUIDES >= RANGES_CXX_DEDUCTION_GUIDES_17
     {
-        any_view empty = views::empty<int>;
+        any_view empty_view_instance = views::empty<int>;
         any_view wrapped_empty = views::all(views::empty<int>);
-        CPP_assert(same_as<decltype(empty), decltype(wrapped_empty)>);
-        CHECK(empty.begin() == empty.end());
-        CHECK(empty.size() == 0u);
+        CPP_assert(same_as<decltype(empty_view_instance), decltype(wrapped_empty)>);
+        CHECK(empty_view_instance.begin() == empty_view_instance.end());
+        CHECK(empty_view_instance.size() == 0u);
 
         auto source = views::ints | views::take_exactly(5);
         any_view ints = source;
