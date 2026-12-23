@@ -191,6 +191,12 @@ int main()
         CPP_assert(same_as<range_reference_t<decltype(one)>, int const &>);
         CHECK(*one.begin() == 7);
 
+        cv_split_view split;
+        any_view mutable_split = split;
+        ::check_equal(mutable_split, {0});
+        ::check_equal(static_cast<cv_split_view const &>(split), {'a'});
+        ::check_equal(static_cast<cv_split_view volatile &>(split), {0});
+
         CPP_assert(input_range<cv_split_view const &>);
         CPP_assert(!can_deduce_any_view<cv_split_view const &>::value);
         CPP_assert(input_range<cv_split_view volatile &>);
