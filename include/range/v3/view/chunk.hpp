@@ -363,7 +363,7 @@ namespace ranges
             }
         };
 
-        constexpr outer_cursor begin_cursor() noexcept
+        constexpr outer_cursor begin_cursor()
         {
             it_cache_ = ranges::begin(base_);
             return outer_cursor{this};
