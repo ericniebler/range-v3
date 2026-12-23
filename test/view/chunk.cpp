@@ -10,6 +10,7 @@
 // Project home: https://github.com/ericniebler/range-v3
 
 #include <iostream>
+#include <iterator>
 #include <forward_list>
 #include <list>
 #include <vector>
@@ -30,6 +31,18 @@ using namespace ranges;
 
 namespace
 {
+    struct throwing_input_range
+    {
+        std::istream_iterator<int> begin() const
+        {
+            throw 42;
+        }
+        std::istream_iterator<int> end() const
+        {
+            return {};
+        }
+    };
+
     void test_input_ranges()
     {
         int const ints[] = {0,1,2,3,4};
@@ -197,6 +210,22 @@ int main()
     }
 
     test_input_ranges();
+
+    {
+        // Regression test for #1693: propagate exceptions from a single-pass range.
+        throwing_input_range input;
+        auto chunks = input | views::chunk(2);
+        CPP_assert(!forward_range<decltype(input)>);
+        try
+        {
+            (void)(chunks.begin() == chunks.end());
+            CHECK(false);
+        }
+        catch(int i)
+        {
+            CHECK(i == 42);
+        }
+    }
 
     {
         // Regression test for #567
