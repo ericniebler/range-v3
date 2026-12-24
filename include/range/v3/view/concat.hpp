@@ -113,6 +113,57 @@ namespace ranges
             concat_view_t * rng_;
             variant<iterator_t<constify_if<Rngs>>...> its_;
 
+            // Only ranges before the last can be entered backwards through their end.
+            using reversed_prefix =
+                meta::pop_front<meta::reverse<meta::list<constify_if<Rngs>...>>>;
+
+            template<typename... Rs>
+            static constexpr bool can_get_ends(meta::list<Rs...>)
+            {
+                return and_v<(common_range<Rs> ||
+                              (random_access_range<Rs> && sized_range<Rs>))...>;
+            }
+
+            template<typename... Rs>
+            static constexpr bool can_get_distances(meta::list<Rs...>)
+            {
+                return and_v<((forward_range<Rs> && sized_range<Rs>) ||
+                               sized_sentinel_for<sentinel_t<Rs>, iterator_t<Rs>>)...>;
+            }
+
+            // GCC Concepts TS needs named predicates in these member constraints.
+            static constexpr bool prefix_has_ends = can_get_ends(reversed_prefix{});
+            static constexpr bool prefix_has_distances =
+                can_get_distances(reversed_prefix{});
+
+            template(typename R)(
+                requires common_range<R>)
+            static iterator_t<R> end_iterator(R & rng)
+            {
+                return ranges::end(rng);
+            }
+
+            template(typename R)(
+                requires (!common_range<R>) AND random_access_range<R> AND sized_range<R>)
+            static iterator_t<R> end_iterator(R & rng)
+            {
+                return ranges::next(ranges::begin(rng), ranges::distance(rng));
+            }
+
+            template<typename R>
+            static range_difference_t<R> distance_to_end(
+                R & rng, iterator_t<R> const & it, std::true_type)
+            {
+                return ranges::distance(it, ranges::end(rng));
+            }
+
+            template<typename R>
+            static range_difference_t<R> distance_to_end(
+                R & rng, iterator_t<R> const & it, std::false_type)
+            {
+                return ranges::distance(rng) - ranges::distance(ranges::begin(rng), it);
+            }
+
             template<std::size_t N>
             void satisfy(meta::size_t<N>)
             {
@@ -156,9 +207,7 @@ namespace ranges
                     if(it.get() == begin(std::get<N>(pos->rng_->rngs_)))
                     {
                         auto && rng = std::get<N - 1>(pos->rng_->rngs_);
-                        ranges::emplace<N - 1>(
-                            pos->its_,
-                            ranges::next(ranges::begin(rng), ranges::end(rng)));
+                        ranges::emplace<N - 1>(pos->its_, end_iterator(rng));
                         pos->its_.visit_i(*this);
                     }
                     else
@@ -179,11 +228,7 @@ namespace ranges
                     requires random_access_iterator<I>)
                 void operator()(indexed_element<I, N> it) const
                 {
-                    auto last = ranges::end(std::get<N>(pos->rng_->rngs_));
-                    // BUGBUG If distance(it, last) > n, then using bounded advance
-                    // is O(n) when it need not be since the last iterator position
-                    // is actually not interesting. Only the "rest" is needed, which
-                    // can sometimes be O(1).
+                    auto last = end_iterator(std::get<N>(pos->rng_->rngs_));
                     auto rest = ranges::advance(it.get(), n, std::move(last));
                     pos->satisfy(meta::size_t<N>{});
                     if(rest != 0)
@@ -208,9 +253,7 @@ namespace ranges
                     if(it.get() == first)
                     {
                         auto && rng = std::get<N - 1>(pos->rng_->rngs_);
-                        ranges::emplace<N - 1>(
-                            pos->its_,
-                            ranges::next(ranges::begin(rng), ranges::end(rng)));
+                        ranges::emplace<N - 1>(pos->its_, end_iterator(rng));
                         pos->its_.visit_i(*this);
                     }
                     else
@@ -238,8 +281,10 @@ namespace ranges
                     if(to.its_.index() == N)
                         return distance(ranges::get<N>(from.its_),
                                         ranges::get<N>(to.its_));
-                    return distance(ranges::get<N>(from.its_),
-                                    end(std::get<N>(from.rng_->rngs_))) +
+                    auto && rng = std::get<N>(from.rng_->rngs_);
+                    using R = constify_if<meta::at_c<meta::list<Rngs...>, N>>;
+                    using Sized = meta::bool_<sized_sentinel_for<sentinel_t<R>, iterator_t<R>>>;
+                    return distance_to_end(rng, ranges::get<N>(from.its_), Sized{}) +
                            cursor::distance_to_(meta::size_t<N + 1>{}, from, to);
                 }
                 if(from.its_.index() < N && to.its_.index() > N)
@@ -253,7 +298,8 @@ namespace ranges
         public:
             // BUGBUG what about rvalue_reference and common_reference?
             using reference = common_reference_t<range_reference_t<constify_if<Rngs>>...>;
-            using single_pass = meta::or_c<single_pass_iterator_<iterator_t<Rngs>>...>;
+            using single_pass =
+                meta::or_c<single_pass_iterator_<iterator_t<constify_if<Rngs>>>...>;
             cursor() = default;
             cursor(concat_view_t * rng, begin_tag)
               : rng_(rng)
@@ -297,14 +343,16 @@ namespace ranges
             CPP_member
             auto prev() //
                 -> CPP_ret(void)(
-                    requires and_v<bidirectional_range<Rngs>...>)
+                    requires and_v<bidirectional_range<constify_if<Rngs>>...> &&
+                        prefix_has_ends)
             {
                 its_.visit_i(prev_fun{this});
             }
             CPP_member
             auto advance(difference_type n) //
                 -> CPP_ret(void)(
-                    requires and_v<random_access_range<Rngs>...>)
+                    requires and_v<random_access_range<constify_if<Rngs>>...> &&
+                        prefix_has_ends)
             {
                 if(n > 0)
                     its_.visit_i(advance_fwd_fun{this, n});
@@ -314,8 +362,9 @@ namespace ranges
             CPP_member
             auto distance_to(cursor const & that) const //
                 -> CPP_ret(difference_type)(
-                    requires and_v<sized_sentinel_for<iterator_t<Rngs>,
-                                                      iterator_t<Rngs>>...>)
+                    requires and_v<sized_sentinel_for<iterator_t<constify_if<Rngs>>,
+                                                      iterator_t<constify_if<Rngs>>>...> &&
+                        prefix_has_distances)
             {
                 if(its_.index() <= that.its_.index())
                     return cursor::distance_to_(meta::size_t<0>{}, *this, that);
