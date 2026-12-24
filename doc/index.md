@@ -234,6 +234,32 @@ Additionally, some views (_e.g._, `views::filter`), are invalidated when the
 underlying elements of the range are mutated. It is best to recreate a view
 after any operation that may have mutated the underlying range.
 
+Some views also store state that their iterators access through the view
+itself. Such a view must remain alive while its iterators are being used,
+even when the underlying data is still valid. `ranges::begin` and
+`ranges::end` reject temporary ranges that do not model `borrowed_range`
+(called `safe_range` in older Range-v3 versions). For example, a
+`stride_view` keeps stride information in the view, so name the view
+before taking an iterator:
+
+~~~~~~~{.cpp}
+    using namespace ranges;
+    int data[] = {1, 2, 3, 4};
+    // auto bad = ranges::begin(data | views::stride(2)); // rejected
+    auto strided = data | views::stride(2);
+    auto it = ranges::begin(strided);
+    // *it == 1; after ++it, *it == 3
+
+    // A subrange is a borrowed range, so the temporary is OK.
+    auto p = ranges::begin(make_subrange(data, data + 4));
+    // *p == 1
+~~~~~~~
+
+For a borrowed temporary such as `subrange`, destroying the range object
+alone does not invalidate its iterators. The underlying data must still
+remain valid. If `std::begin` accepts an expression that `ranges::begin`
+rejects, it does not extend the lifetime of the view.
+
 ### List of range views
 
 Below is a list of the lazy range combinators, or views, that Range-v3
