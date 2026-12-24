@@ -210,8 +210,8 @@ int main()
         int b[] = {100, 101};
         a[99] = 99;
         int comparisons = 0;
-        counting_sentinel last{a + 100, &comparisons};
-        auto unsized = subrange<int *, counting_sentinel>(a, last);
+        counting_sentinel counted_end{a + 100, &comparisons};
+        auto unsized = subrange<int *, counting_sentinel>(a, counted_end);
         auto unsized_prefix = views::concat(unsized, b);
         CPP_assert(forward_range<decltype(unsized_prefix)>);
         CPP_assert(!bidirectional_range<decltype(unsized_prefix)>);
@@ -231,15 +231,15 @@ int main()
         // A sized range with a distinct, unsized sentinel still permits O(1)
         // end retrieval from begin() and size().
         auto sized = subrange<int *, counting_sentinel, subrange_kind::sized>(
-            a, last, 100);
-        auto empty = subrange<int *, counting_sentinel, subrange_kind::sized>(
+            a, counted_end, 100);
+        auto empty_prefix = subrange<int *, counting_sentinel, subrange_kind::sized>(
             a, counting_sentinel{a, &comparisons}, 0);
-        auto joined = views::concat(sized, empty, b);
-        CPP_assert(random_access_range<decltype(joined)>);
-        CPP_assert(random_access_range<decltype(joined) const>);
+        auto sized_join = views::concat(sized, empty_prefix, b);
+        CPP_assert(random_access_range<decltype(sized_join)>);
+        CPP_assert(random_access_range<decltype(sized_join) const>);
 
         comparisons = 0;
-        auto middle = joined.begin() + 100;
+        auto middle = sized_join.begin() + 100;
         CHECK(*middle == 100);
         CHECK(comparisons < 5);
 
@@ -251,8 +251,8 @@ int main()
         CHECK(*(middle + 2) == 101);
         CHECK(comparisons < 5);
 
-        auto finish = joined.begin() + 102;
-        CHECK(finish == joined.end());
+        auto finish = sized_join.begin() + 102;
+        CHECK(finish == sized_join.end());
         comparisons = 0;
         CHECK(*(finish - 3) == 99);
         CHECK(comparisons == 0);

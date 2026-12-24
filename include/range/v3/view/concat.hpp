@@ -131,6 +131,11 @@ namespace ranges
                                sized_sentinel_for<sentinel_t<Rs>, iterator_t<Rs>>)...>;
             }
 
+            // GCC Concepts TS needs named predicates in these member constraints.
+            static constexpr bool prefix_has_ends = can_get_ends(reversed_prefix{});
+            static constexpr bool prefix_has_distances =
+                can_get_distances(reversed_prefix{});
+
             template(typename R)(
                 requires common_range<R>)
             static iterator_t<R> end_iterator(R & rng)
@@ -339,7 +344,7 @@ namespace ranges
             auto prev() //
                 -> CPP_ret(void)(
                     requires and_v<bidirectional_range<constify_if<Rngs>>...> &&
-                        (can_get_ends(reversed_prefix{})))
+                        prefix_has_ends)
             {
                 its_.visit_i(prev_fun{this});
             }
@@ -347,7 +352,7 @@ namespace ranges
             auto advance(difference_type n) //
                 -> CPP_ret(void)(
                     requires and_v<random_access_range<constify_if<Rngs>>...> &&
-                        (can_get_ends(reversed_prefix{})))
+                        prefix_has_ends)
             {
                 if(n > 0)
                     its_.visit_i(advance_fwd_fun{this, n});
@@ -359,7 +364,7 @@ namespace ranges
                 -> CPP_ret(difference_type)(
                     requires and_v<sized_sentinel_for<iterator_t<constify_if<Rngs>>,
                                                       iterator_t<constify_if<Rngs>>>...> &&
-                        (can_get_distances(reversed_prefix{})))
+                        prefix_has_distances)
             {
                 if(its_.index() <= that.its_.index())
                     return cursor::distance_to_(meta::size_t<0>{}, *this, that);
