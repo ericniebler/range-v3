@@ -352,14 +352,12 @@ namespace ranges
                     requires sized_sentinel_for<sentinel_t<Rng>, iterator_t<Rng>>)
             {
                 RANGES_EXPECT(rng_);
-                auto d = ranges::end(rng_->base_) - rng_->it();
+                auto const d = ranges::end(rng_->base_) - rng_->it();
                 if(d < rng_->remainder_)
-                    return 1;
+                    return d == 0 ? 0 : 1;
 
-                d -= rng_->remainder_;
-                d = (d + rng_->n_ - 1) / rng_->n_;
-                d += (rng_->remainder_ != 0);
-                return d;
+                // Finishing the inner range does not advance the outer iterator.
+                return 1 + rng_->size_(d - rng_->remainder_);
             }
         };
 

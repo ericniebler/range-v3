@@ -63,18 +63,24 @@ namespace
             CHECK(++ii != ee);
             if (ii == ee) return;
             CHECK((ee - ii) == 1);
+            CHECK((e - i) == 3);
             CHECK(*ii == 1);
             CHECK(++ii == ee);
             CHECK((ee - ii) == 0);
         }
+        CHECK((e - i) == 3);
         CHECK(++i != e);
         if (i == e) return;
         ::check_equal(*i, {2,3});
+        CHECK((e - i) == 2);
         CHECK(++i != e);
         if (i != e)
         {
+            CHECK((e - i) == 1);
             ::check_equal(*i, {4});
+            CHECK((e - i) == 1);
             CHECK(++i == e);
+            CHECK((e - i) == 0);
         }
     }
 }
