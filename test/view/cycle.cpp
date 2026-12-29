@@ -233,19 +233,21 @@ void test_random_access_positions(Rng & rng, Values const & values, int length)
 
     for(int p = 0; p <= 4 * length; ++p)
     {
+        auto const & from = positions[static_cast<std::size_t>(p)];
         for(int q = 0; q <= 4 * length; ++q)
         {
-            auto advanced = positions[p];
+            auto const & to = positions[static_cast<std::size_t>(q)];
+            auto advanced = from;
             advanced += q - p;
-            CHECK(advanced == positions[q]);
-            CHECK(*advanced == values[q % length]);
-            CHECK((advanced - positions[p]) == q - p);
-            CHECK((advanced == positions[p]) == (p == q));
+            CHECK(advanced == to);
+            CHECK(*advanced == values[static_cast<std::size_t>(q % length)]);
+            CHECK((advanced - from) == q - p);
+            CHECK((advanced == from) == (p == q));
 
-            auto retreated = positions[p];
+            auto retreated = from;
             retreated -= p - q;
-            CHECK(retreated == positions[q]);
-            CHECK((positions[p] - retreated) == p - q);
+            CHECK(retreated == to);
+            CHECK((from - retreated) == p - q);
         }
     }
 }
