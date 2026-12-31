@@ -311,5 +311,19 @@ int main()
         ::check_equal(rng, {-3, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 6, 9});
     }
 
+    // converting an iterator to a const_iterator keeps the cursor state (#1888)
+    {
+        std::vector<int> v1{1, 5}, v2{2, 3};
+        auto id = [](int i) { return i; };
+        auto rng = views::set_union(v1 | views::transform(id), v2 | views::transform(id));
+        auto it = ranges::next(rng.begin()); // the element comes from the second range
+        auto const & crng = rng;
+        using CI = decltype(ranges::begin(crng));
+        alignas(CI) unsigned char buf[sizeof(CI)] = {};
+        CI * cit = ::new(static_cast<void *>(buf)) CI(it);
+        CHECK(**cit == 2);
+        cit->~CI();
+    }
+
     return test_result();
 }

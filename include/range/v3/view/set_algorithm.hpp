@@ -540,6 +540,7 @@ namespace ranges
               , end1_(std::move(that.end1_))
               , it2_(std::move(that.it2_))
               , end2_(std::move(that.end2_))
+              , state(static_cast<state_t>(that.state))
             {}
             reference_type read() const noexcept(noexcept(*it1_) && noexcept(*it2_))
             {
