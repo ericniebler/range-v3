@@ -711,23 +711,25 @@ namespace ranges
           : detail::variant_data<Ts...>{meta::size_t<N>{}, meta::nil_{}}
           , index_(N)
         {}
+        // Delegate so that index_ says "empty" if an element's constructor throws
         variant(variant && that)
-          : detail::variant_data<Ts...>{}
-          , index_(detail::variant_move_copy_(that.index(), data_(),
-                                              std::move(that.data_())))
-        {}
+          : variant(detail::empty_variant_tag{})
+        {
+            this->assign_(detail::move(that));
+        }
         variant(variant const & that)
-          : detail::variant_data<Ts...>{}
-          , index_(detail::variant_move_copy_(that.index(), data_(), that.data_()))
-        {}
+          : variant(detail::empty_variant_tag{})
+        {
+            this->assign_(that);
+        }
         template(typename... Args)(
             requires (!same_as<variant<Args...>, variant>) AND
             (all_convertible_to<Args...>(0))) //
         variant(variant<Args...> that)
-          : detail::variant_data<Ts...>{}
-          , index_(detail::variant_move_copy_(that.index(), data_(),
-                                              std::move(that.data_())))
-        {}
+          : variant(detail::empty_variant_tag{})
+        {
+            this->assign_(detail::move(that));
+        }
         variant & operator=(variant && that)
         {
             // TODO do a simple move assign when index()==that.index()

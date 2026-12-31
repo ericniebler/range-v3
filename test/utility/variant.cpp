@@ -32,6 +32,38 @@ void bug_1217()
     }
 }
  
+// A constructor that throws must not destroy the element that was never built (#1885)
+struct throws_on_copy
+{
+    static int destroyed;
+    throws_on_copy() = default;
+    throws_on_copy(throws_on_copy const &)
+    {
+        throw 42;
+    }
+    ~throws_on_copy()
+    {
+        ++destroyed;
+    }
+};
+int throws_on_copy::destroyed = 0;
+
+template<typename V, typename Source>
+void throwing_construction(Source && source)
+{
+    // zeroed storage makes an unset index look like alternative 0
+    alignas(V) unsigned char buf[sizeof(V)] = {};
+    throws_on_copy::destroyed = 0;
+    try
+    {
+        ::new(static_cast<void *>(buf)) V(static_cast<Source &&>(source));
+        CHECK(false);
+    }
+    catch(int)
+    {}
+    CHECK(throws_on_copy::destroyed == 0);
+}
+
 int main()
 {
     using namespace ranges;
@@ -194,6 +226,15 @@ int main()
         // Should compile and not assert at runtime.
         variant<T[5]> vrgt{emplaced_index<0>, {T{42},T{42},T{42},T{42},T{42}}};
         (void) vrgt;
+    }
+
+    // Throwing copy, move and converting constructors (#1885)
+    {
+        using V = variant<throws_on_copy, int>;
+        V v{emplaced_index<0>};
+        throwing_construction<V>(static_cast<V const &>(v));
+        throwing_construction<V>(std::move(v));
+        throwing_construction<variant<throws_on_copy, long>>(std::move(v));
     }
 
     return ::test_result();
