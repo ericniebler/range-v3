@@ -44,9 +44,10 @@ namespace ranges
                        is_finite<Rng>::value ? finite : unknown>
     {
     private:
+        // Declared before rng_, so that it is reset before rng_ changes.
+        detail::non_propagating_cache<iterator_t<Rng>> begin_;
         Rng rng_;
         RANGES_NO_UNIQUE_ADDRESS semiregular_box_t<Pred> pred_;
-        detail::non_propagating_cache<iterator_t<Rng>> begin_;
 
         iterator_t<Rng> get_begin_()
         {

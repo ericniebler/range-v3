@@ -54,9 +54,10 @@ namespace ranges
     {
     private:
         friend range_access;
-        Rng rng_;
-        // cached version of the end of the first subrange / start of the second subrange
+        // cached version of the end of the first subrange / start of the second subrange.
+        // Declared before rng_, so that it is reset before rng_ changes.
         detail::non_propagating_cache<iterator_t<Rng>> second_;
+        Rng rng_;
         semiregular_box_t<Fun> fun_;
 
         struct pred

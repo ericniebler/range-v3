@@ -987,6 +987,16 @@ namespace ranges
         template<typename T, typename Tag>
         struct non_propagating_cache<T, Tag, false>
         {};
+
+        // For a view that stores its range in a base class, such as view_adaptor. The view
+        // must inherit from this class first, so that the cache is reset before the range
+        // changes. Otherwise a move or an assignment that throws leaves a dangling iterator.
+        template<typename I, typename Tag>
+        struct cached_iterator
+        {
+        protected:
+            non_propagating_cache<I> cache_;
+        };
     } // namespace detail
     /// \endcond
 } // namespace ranges
