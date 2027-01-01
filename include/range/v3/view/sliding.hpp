@@ -115,10 +115,11 @@ namespace ranges
 
         template<typename Rng>
         struct RANGES_EMPTY_BASES sv_base
-          : view_adaptor<sliding_view<Rng>, Rng,
-                         is_finite<Rng>::value ? finite : range_cardinality<Rng>::value>
-          , private detail::non_propagating_cache<iterator_t<Rng>, sv_base<Rng>,
+          // The cache comes before the range, so that it is reset before the range changes.
+          : private detail::non_propagating_cache<iterator_t<Rng>, sv_base<Rng>,
                                                   caching<Rng>::value != cache::none>
+          , view_adaptor<sliding_view<Rng>, Rng,
+                         is_finite<Rng>::value ? finite : range_cardinality<Rng>::value>
         {
             CPP_assert(forward_range<Rng>);
             sv_base() = default;

@@ -43,10 +43,11 @@ namespace ranges
     struct trim_view : view_interface<trim_view<Rng, Pred>>
     {
     private:
-        Rng rng_;
-        semiregular_box_t<Pred> pred_;
+        // Declared before rng_, so that they are reset before rng_ changes.
         detail::non_propagating_cache<iterator_t<Rng>> begin_;
         detail::non_propagating_cache<iterator_t<Rng>> end_;
+        Rng rng_;
+        semiregular_box_t<Pred> pred_;
 
     public:
         CPP_assert(bidirectional_range<Rng> && view_<Rng> && indirect_unary_predicate<

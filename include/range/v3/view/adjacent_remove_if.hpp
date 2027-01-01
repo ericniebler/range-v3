@@ -38,7 +38,9 @@ namespace ranges
     /// @{
     template<typename Rng, typename Pred>
     struct RANGES_EMPTY_BASES adjacent_remove_if_view
-      : view_adaptor<adjacent_remove_if_view<Rng, Pred>, Rng,
+      : private detail::cached_iterator<iterator_t<Rng>,
+                                        adjacent_remove_if_view<Rng, Pred>>
+      , view_adaptor<adjacent_remove_if_view<Rng, Pred>, Rng,
                      is_finite<Rng>::value ? finite : range_cardinality<Rng>::value>
       , private box<semiregular_box_t<Pred>, adjacent_remove_if_view<Rng, Pred>>
     {
@@ -63,7 +65,7 @@ namespace ranges
             {}
             static constexpr iterator_t<Rng> begin(adjacent_remove_if_view & rng)
             {
-                return *rng.begin_;
+                return *rng.cache_;
             }
             constexpr void next(iterator_t<Rng> & it) const
             {
@@ -113,7 +115,7 @@ namespace ranges
         }
         constexpr void satisfy_reverse(iterator_t<Rng> & it)
         {
-            auto const & first = *begin_;
+            auto const & first = *this->cache_;
             RANGES_ASSERT(it != first);
             (void)first;
             auto prv = it;
@@ -129,14 +131,12 @@ namespace ranges
 
         void cache_begin()
         {
-            if(begin_)
+            if(this->cache_)
                 return;
             auto it = ranges::begin(this->base());
             satisfy_forward(it);
-            begin_.emplace(std::move(it));
+            this->cache_.emplace(std::move(it));
         }
-
-        detail::non_propagating_cache<iterator_t<Rng>> begin_;
     };
 
 #if RANGES_CXX_DEDUCTION_GUIDES >= RANGES_CXX_DEDUCTION_GUIDES_17

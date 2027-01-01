@@ -78,9 +78,10 @@ namespace ranges
         {
         private:
             friend range_access;
+            // Declared before rng_, so that it is reset before rng_ changes.
+            detail::non_propagating_cache<iterator_t<Rng>> begin_;
             Rng rng_;
             range_difference_t<Rng> from_, count_;
-            detail::non_propagating_cache<iterator_t<Rng>> begin_;
 
             iterator_t<Rng> get_begin_()
             {

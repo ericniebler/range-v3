@@ -134,9 +134,10 @@ namespace ranges
         friend range_access;
         using difference_t = range_difference_t<Rng>;
 
+        // Declared before rng_, so that it is reset before rng_ changes.
+        detail::non_propagating_cache<iterator_t<Rng>> end_;
         Rng rng_;
         difference_t n_;
-        detail::non_propagating_cache<iterator_t<Rng>> end_;
 
     public:
         drop_last_view() = default;
@@ -194,8 +195,10 @@ namespace ranges
     };
 
     template<typename Rng>
-    struct drop_last_view<Rng, detail::drop_last_view::mode_forward>
-      : view_adaptor<drop_last_view<Rng, detail::drop_last_view::mode_forward>, Rng,
+    struct RANGES_EMPTY_BASES drop_last_view<Rng, detail::drop_last_view::mode_forward>
+      : private detail::cached_iterator<
+            iterator_t<Rng>, drop_last_view<Rng, detail::drop_last_view::mode_forward>>
+      , view_adaptor<drop_last_view<Rng, detail::drop_last_view::mode_forward>, Rng,
                      is_finite<Rng>::value
                          ? finite
                          : range_cardinality<Rng>::value> // finite at best (but
@@ -208,7 +211,6 @@ namespace ranges
 
         using difference_t = range_difference_t<Rng>;
         difference_t n_;
-        detail::non_propagating_cache<iterator_t<Rng>> probe_begin;
 
         struct adaptor : adaptor_base
         {
@@ -236,6 +238,7 @@ namespace ranges
 
         adaptor begin_adaptor()
         {
+            auto & probe_begin = this->cache_;
             if(!probe_begin)
                 probe_begin = next(begin(this->base()), n_, end(this->base()));
             return {*probe_begin};
