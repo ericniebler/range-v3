@@ -104,6 +104,21 @@ with
 Range-v3 contains full implementations of all the standard algorithms with
 range-based overloads for convenience.
 
+Some views have different types for `begin()` and `end()`. Range-v3 algorithms
+accept iterator/sentinel pairs, but classic standard algorithms such as
+`std::copy` require the two input endpoints to have the same iterator type.
+For a view with distinct endpoint types, adapt it with
+\link ranges::views::common_fn `views::common`\endlink before passing those
+endpoints to `std::copy`:
+
+~~~~~~~{.cpp}
+    auto common = prefix | ranges::views::common;
+    std::copy(common.begin(), common.end(), std::back_inserter(out));
+~~~~~~~
+
+This fixes the endpoint type mismatch only. The adapted iterator must still
+meet the requirements of the standard algorithm you call.
+
 **Composability**
 
 Having a single range object permits *pipelines* of operations. In a pipeline, a
