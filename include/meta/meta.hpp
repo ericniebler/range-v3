@@ -584,7 +584,7 @@ namespace meta
         /// \ingroup lazy_trait
         /// \ingroup lazy_invocation
         template <typename T>
-        using id = defer<id, T>;
+        using id = defer<meta::template id, T>;
     } // namespace lazy
 
     /// An alias for `void`.
