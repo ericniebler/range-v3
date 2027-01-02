@@ -29,7 +29,6 @@
 #include <range/v3/range_fwd.hpp>
 
 #include <range/v3/algorithm/lower_bound.hpp>
-#include <range/v3/algorithm/merge.hpp>
 #include <range/v3/algorithm/min.hpp>
 #include <range/v3/algorithm/move.hpp>
 #include <range/v3/algorithm/rotate.hpp>
@@ -37,9 +36,7 @@
 #include <range/v3/functional/comparisons.hpp>
 #include <range/v3/functional/identity.hpp>
 #include <range/v3/functional/invoke.hpp>
-#include <range/v3/functional/not_fn.hpp>
 #include <range/v3/iterator/concepts.hpp>
-#include <range/v3/iterator/move_iterators.hpp>
 #include <range/v3/iterator/operations.hpp>
 #include <range/v3/iterator/reverse_iterator.hpp>
 #include <range/v3/iterator/traits.hpp>
@@ -61,6 +58,31 @@ namespace ranges
         struct merge_adaptive_fn
         {
         private:
+            // The gap between out and first is the number of buffered elements
+            // left. Once the buffer is empty the rest is already in place.
+            template<bool Reverse, typename B, typename I, typename C, typename P>
+            static void merge_buffered(B buf, B buf_end, I first, I last, I out,
+                                       C & pred, P & proj)
+            {
+                for(; buf != buf_end && first != last; ++out)
+                {
+                    // Prefer the buffered run on ties: it is the left run when
+                    // writing forwards and the right run when writing backwards.
+                    if(Reverse ? invoke(pred, invoke(proj, *buf), invoke(proj, *first))
+                               : invoke(pred, invoke(proj, *first), invoke(proj, *buf)))
+                    {
+                        *out = iter_move(first);
+                        ++first;
+                    }
+                    else
+                    {
+                        *out = iter_move(buf);
+                        ++buf;
+                    }
+                }
+                ranges::move(buf, buf_end, out);
+            }
+
             template<typename I, typename C, typename P>
             static void impl(I first, I middle, I last, iter_difference_t<I> len1,
                              iter_difference_t<I> len2, iter_value_t<I> * const buf,
@@ -70,28 +92,21 @@ namespace ranges
                 if(len1 <= len2)
                 {
                     auto p = ranges::move(first, middle, tmpbuf.begin()).out;
-                    merge(make_move_iterator(buf),
-                          make_move_iterator(p.base().base()),
-                          make_move_iterator(std::move(middle)),
-                          make_move_iterator(std::move(last)),
-                          std::move(first),
-                          std::ref(pred),
-                          std::ref(proj),
-                          std::ref(proj));
+                    merge_buffered<false>(
+                        buf, p.base().base(), middle, last, first, pred, proj);
                 }
                 else
                 {
                     auto p = ranges::move(middle, last, tmpbuf.begin()).out;
                     using RBi = ranges::reverse_iterator<I>;
                     using Rv = ranges::reverse_iterator<iter_value_t<I> *>;
-                    merge(make_move_iterator(RBi{std::move(middle)}),
-                          make_move_iterator(RBi{std::move(first)}),
-                          make_move_iterator(Rv{p.base().base()}),
-                          make_move_iterator(Rv{buf}),
-                          RBi{std::move(last)},
-                          not_fn(std::ref(pred)),
-                          std::ref(proj),
-                          std::ref(proj));
+                    merge_buffered<true>(Rv{p.base().base()},
+                                         Rv{buf},
+                                         RBi{middle},
+                                         RBi{first},
+                                         RBi{last},
+                                         pred,
+                                         proj);
                 }
             }
 
